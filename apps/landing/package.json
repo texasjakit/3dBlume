@@ -1,0 +1,18 @@
+{
+  "name": "@3dblume/landing",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@3dblume/web-component": "file:../../packages/web-component",
+    "@3dblume/shared": "file:../../packages/shared"
+  },
+  "devDependencies": {
+    "vite": "^5.0.0",
+    "typescript": "^5.0.0"
+  }
+}

@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3dBlume Studio</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f8fafc;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .studio-container {
+      display: grid;
+      grid-template-columns: 300px 1fr 300px;
+      height: 100vh;
+    }
+
+    .panel {
+      background: white;
+      border-right: 1px solid #e2e8f0;
+      overflow-y: auto;
+      padding: 1rem;
+    }
+
+    .panel h2 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      color: #1e293b;
+    }
+
+    .viewport {
+      background: #f1f5f9;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .upload-area {
+      border: 2px dashed #cbd5e1;
+      border-radius: 8px;
+      padding: 2rem;
+      text-align: center;
+      transition: all 0.2s;
+      cursor: pointer;
+      margin-bottom: 1rem;
+    }
+
+    .upload-area:hover, .upload-area.drag-over {
+      border-color: #3b82f6;
+      background: #eff6ff;
+    }
+
+    .shader-preset {
+      display: block;
+      width: 100%;
+      padding: 0.5rem;
+      margin-bottom: 0.5rem;
+      border: 1px solid #e2e8f0;
+      border-radius: 4px;
+      background: white;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .shader-preset:hover {
+      background: #f8fafc;
+      border-color: #3b82f6;
+    }
+
+    .shader-preset.active {
+      background: #3b82f6;
+      color: white;
+      border-color: #3b82f6;
+    }
+
+    .parameter-control {
+      margin-bottom: 1rem;
+    }
+
+    .parameter-control label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 500;
+      margin-bottom: 0.25rem;
+      color: #374151;
+    }
+
+    .parameter-control input {
+      width: 100%;
+      padding: 0.5rem;
+      border: 1px solid #d1d5db;
+      border-radius: 4px;
+    }
+
+    .export-section {
+      margin-top: 2rem;
+      padding-top: 1rem;
+      border-top: 1px solid #e5e7eb;
+    }
+
+    .export-button {
+      width: 100%;
+      background: #10b981;
+      color: white;
+      border: none;
+      padding: 0.75rem;
+      border-radius: 6px;
+      font-weight: 500;
+      cursor: pointer;
+      margin-bottom: 0.5rem;
+    }
+
+    .export-button:hover {
+      background: #059669;
+    }
+
+    .code-output {
+      background: #1e293b;
+      color: #e2e8f0;
+      padding: 1rem;
+      border-radius: 6px;
+      font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+      font-size: 0.85rem;
+      white-space: pre-wrap;
+      user-select: all;
+    }
+
+    .shader-tabs {
+      display: flex;
+      margin-bottom: 1rem;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .tab-button {
+      background: none;
+      border: none;
+      padding: 0.75rem 1rem;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s;
+    }
+
+    .tab-button:hover {
+      background: #f8fafc;
+    }
+
+    .tab-button.active {
+      border-bottom-color: #3b82f6;
+      color: #3b82f6;
+      font-weight: 600;
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    .shader-editor-container {
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .editor-toolbar {
+      background: #f8fafc;
+      padding: 0.5rem 1rem;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .editor-toolbar button {
+      padding: 0.5rem 1rem;
+      border: 1px solid #d1d5db;
+      background: white;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: all 0.2s;
+    }
+
+    .editor-toolbar button:hover {
+      background: #f3f4f6;
+    }
+
+    #compileShader {
+      background: #10b981;
+      color: white;
+      border-color: #10b981;
+    }
+
+    #compileShader:hover {
+      background: #059669;
+    }
+
+    .editor-panel {
+      margin-bottom: 1rem;
+    }
+
+    .editor-panel h4 {
+      background: #f1f5f9;
+      margin: 0;
+      padding: 0.5rem 1rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #475569;
+    }
+
+    #vertexShaderEditor, #fragmentShaderEditor {
+      height: 200px;
+      border: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="studio-container">
+    <!-- Left Panel: Upload & Models -->
+    <div class="panel">
+      <h2>📂 Model Upload</h2>
+      <div class="upload-area" id="uploadArea">
+        <div>
+          <p><strong>Drop GLTF/GLB file here</strong></p>
+          <p style="color: #64748b; font-size: 0.9rem; margin-top: 0.5rem;">
+            or click to select
+          </p>
+        </div>
+        <input type="file" id="fileInput" accept=".gltf,.glb" style="display: none;">
+      </div>
+      
+      <div style="margin-top: 1rem;">
+        <button id="loadTestModel" style="width: 100%; padding: 0.5rem; background: #6366f1; color: white; border: none; border-radius: 4px; cursor: pointer;">
+          Load Test Cube
+        </button>
+      </div>
+
+      <h2>🎨 Shader System</h2>
+      <div class="shader-tabs">
+        <button class="tab-button active" data-tab="presets">Presets</button>
+        <button class="tab-button" data-tab="custom">Custom</button>
+      </div>
+      
+      <div id="presetsTab" class="tab-content active">
+        <div id="shaderPresets">
+          <button class="shader-preset" data-shader="comic-book-dots">
+            Comic Book Dots
+          </button>
+          <button class="shader-preset" data-shader="holographic">
+            Holographic
+          </button>
+          <button class="shader-preset" data-shader="wireframe">
+            Enhanced Wireframe
+          </button>
+          <button class="shader-preset" data-shader="sketch">
+            Sketch Style
+          </button>
+        </div>
+      </div>
+
+      <div id="customTab" class="tab-content">
+        <div class="shader-editor-container">
+          <div class="editor-toolbar">
+            <button id="compileShader">Compile & Apply</button>
+            <button id="resetShader">Reset</button>
+          </div>
+          <div id="vertexEditor" class="editor-panel">
+            <h4>Vertex Shader</h4>
+            <div id="vertexShaderEditor"></div>
+          </div>
+          <div id="fragmentEditor" class="editor-panel">
+            <h4>Fragment Shader</h4>
+            <div id="fragmentShaderEditor"></div>
+          </div>
+        </div>
+      </div>
+
+      <h2>🔧 Parameters</h2>
+      <div id="parameterControls"></div>
+    </div>
+
+    <!-- Center: 3D Viewport -->
+    <div class="viewport" id="viewport">
+      <div style="text-align: center; color: #64748b;">
+        <h3>3dBlume Studio</h3>
+        <p>Upload a 3D model to get started</p>
+      </div>
+    </div>
+
+    <!-- Right Panel: Export & Code -->
+    <div class="panel">
+      <h2>🚀 Export</h2>
+      <div class="export-section">
+        <button class="export-button" id="generateEmbed">
+          Generate Embed Code
+        </button>
+        <div id="embedCode" class="code-output" style="display: none;"></div>
+      </div>
+
+      <h2>⚡ Animation</h2>
+      <div class="parameter-control">
+        <label>Animation Type</label>
+        <select id="animationType">
+          <option value="">None</option>
+          <option value="rotation">Rotation</option>
+          <option value="float">Float</option>
+          <option value="pulse">Pulse</option>
+        </select>
+      </div>
+
+      <div class="parameter-control">
+        <label>Speed</label>
+        <input type="range" id="animationSpeed" min="0.1" max="3" step="0.1" value="1">
+      </div>
+
+      <div class="parameter-control">
+        <label>Intensity</label>
+        <input type="range" id="animationIntensity" min="0.1" max="2" step="0.1" value="1">
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main-simple.ts"></script>
+</body>
+</html>
